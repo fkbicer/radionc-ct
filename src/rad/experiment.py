@@ -102,6 +102,15 @@ def run_experiment(cfg, X, y, icc=None, models=None, sets=None, out_dir=None, lo
         for model in run_models:
             started = time.time()
             result = run_nested_cv(Xs, y, model, cfg, icc)
+            # Preserve individual repeats and fold choices for later reporting.
+            pd.DataFrame([
+                {"repeat": f["repeat"], "fold": f["fold"], "patient_id": patient,
+                 "p": float(prob)}
+                for f in result.folds for patient, prob in zip(f["test_index"], f["proba"])
+            ]).to_csv(out_dir / f"oof_{set_name}_{model}.csv", index=False)
+            (out_dir / f"folds_{set_name}_{model}.json").write_text(json.dumps([
+                {k: f[k] for k in ("repeat", "fold", "selected", "params")}
+                for f in result.folds], indent=2, default=str))
             summary, pooled = summarize(y, result.oof)
             lo, hi = bootstrap_ci(y, pooled, n=v["bootstrap"], seed=cfg["seed"])
             counts = Counter(f for fold in result.folds for f in fold["selected"])

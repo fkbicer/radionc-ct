@@ -43,6 +43,11 @@ def main(argv=None):
 
     p.add_argument("--no-report", action="store_true")
 
+    p = sub.add_parser("batch", help="run or resume the full comparison matrix")
+    p.add_argument("--experiments", default="configs/experiments.yaml")
+    p.add_argument("--output", default="outputs/comparison_v1")
+    p.add_argument("--check-only", action="store_true", help="validate inputs and dependencies without training")
+
     p = sub.add_parser("explain", help="coefficients / SHAP of one refitted model")
     p.add_argument("--set", default="M6")
     p.add_argument("--model", default="logreg")
@@ -57,7 +62,10 @@ def main(argv=None):
     args = parser.parse_args(argv)
     cfg = load_config(args.config)
 
-    if args.command == "extract":
+    if args.command == "batch":
+        from .batch import run_batch
+        run_batch(cfg, args.experiments, args.output, args.check_only)
+    elif args.command == "extract":
         from .extraction import run_extraction
 
         ids = args.patients.split(",") if args.patients else None

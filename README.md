@@ -113,6 +113,29 @@ references are rejected before training.
 
 ## Notes
 
+### Full resumable comparison
+
+```bash
+python -m rad batch --check-only
+caffeinate -i .venv/bin/python -m rad batch --output outputs/comparison_v1
+```
+
+The second command is for macOS and runs 722 conditions on the existing joined
+feature/clinical tables (no DICOM extraction). It includes all ten models for
+the capped reference selector, three clinical variants, and two prior baselines.
+Results are checkpointed per completed condition. Repeating the same command
+skips completed conditions and retries incomplete/failed ones. An interrupted
+condition starts again, not at its last fold. Keep the output directory intact.
+Code, dependency, data or setting changes require a new output directory.
+The process lock prevents simultaneous writers. `summary.csv` aggregates metrics;
+each `conditions/<id>/` retains metrics, selected features, repeat-level OOF
+predictions, fold parameters, split assignments and configuration. `batch.json`
+records provenance; `input_snapshot.csv` preserves model inputs. Exceptions are
+saved in `error.txt`; failed conditions are listed in `failures.json` on completion.
+These outputs are git-ignored: keep a separate backup for report preparation.
+Per-condition comparisons.csv may be empty because each condition contains one
+set/model; paired comparisons will be generated from saved predictions later.
+
 ### CV comparison
 
 Every named variant supports `--cv-profile cv5` (80/20) or `--cv-profile cv10`
