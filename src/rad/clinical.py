@@ -134,7 +134,8 @@ def build_dataset(cfg):
         X, y_array, join_report = join_matrix(radiomics, clinical_X, y)
         notes.append(f"join: {join_report}")
         return X, pd.Series(y_array, index=X.index, name="label"), notes
-    notes.append("no radiomic features yet (run `python -m rad extract`): clinical columns only")
+    reason = "radiomics_wide.csv not found" if radiomics is None else "radiomics_wide.csv is empty"
+    notes.append(f"{reason} (run `python -m rad extract`): clinical columns only")
     return clinical_X, y.rename("label"), notes
 
 
