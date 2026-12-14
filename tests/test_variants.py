@@ -26,7 +26,7 @@ def test_reference_preserves_all_existing_training_settings():
     (lambda s: s["variants"]["reference"].update(models=["mlp"]), "models"),
     (lambda s: s["variants"]["reference"].update(sets=["M3"]), "sets"),
     (lambda s: s["variants"]["reference"].update(cv="missing"), "CV|cv"),
-    (lambda s: s["selection_profiles"]["current"].update(radiomic="mrmr"), "implemented"),
+    (lambda s: s["selection_profiles"]["current"].update(radiomic="unknown"), "implemented"),
     (lambda s: s["cv_profiles"]["current"].update(outer_folds=1), "outer_folds"),
     (lambda s: s["cv_profiles"]["current"].update(repeats=True), "repeats"),
 ])

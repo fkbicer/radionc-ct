@@ -185,7 +185,8 @@ class BlockPreprocessor(BaseEstimator, TransformerMixin):
         return pd.concat(parts, axis=1)
 
 
-RADIOMIC_METHODS = {"none", "correlation", "elastic_net", "elastic_net_capped", "lasso"}
+ALTERNATIVE_METHODS = {"anova", "mutual_info", "mrmr", "tree", "shap", "pca"}
+RADIOMIC_METHODS = {"none", "correlation", "elastic_net", "elastic_net_capped", "lasso"} | ALTERNATIVE_METHODS
 CLINICAL_METHODS = {"all", "elastic_net", "lasso"}
 
 
@@ -218,7 +219,10 @@ def build_preprocessor(sel_cfg, icc=None, seed=0):
             ("scale", StandardScaler().set_output(transform="pandas")),
             ("correlation", CorrelationFilter(sel_cfg["corr_threshold"])),
         ]
-        if method != "correlation":
+        if method in ALTERNATIVE_METHODS:
+            from .alternative_selection import AlternativeSelector
+            rad_steps.append(("select", AlternativeSelector(method, seed=seed)))
+        elif method != "correlation":
             rad_steps.append(("enet", selector(method, method == "elastic_net_capped")))
     clinical_steps = [
         ("impute", SimpleImputer(strategy="median").set_output(transform="pandas")),

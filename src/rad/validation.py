@@ -32,13 +32,18 @@ def _fit_fold(X, y, model_name, cfg, icc, seed, repeat, fold, train, test):
     if model_name != "prior":
         steps.insert(0, ("prep", build_preprocessor(cfg["selection"], icc, seed)))
     pipe = Pipeline(steps)
+    search_grid = {f"model__{k}": values for k, values in grid.items()}
+    from .selection import ALTERNATIVE_METHODS
+    if (model_name != "prior" and cfg["selection"].get("radiomic_method") in ALTERNATIVE_METHODS
+            and any(not c.startswith("clin__") for c in X.columns)):
+        search_grid["prep__radiomic_pipe__select__k"] = [5, 15, 30]
 
     y_train = y[train]
     inner_k = int(min(v["inner_folds"], np.bincount(y_train).min()))
-    if grid and inner_k >= 2:
+    if search_grid and inner_k >= 2:
         search = GridSearchCV(
             pipe,
-            {f"model__{k}": values for k, values in grid.items()},
+            search_grid,
             scoring="roc_auc",
             cv=StratifiedKFold(inner_k, shuffle=True, random_state=seed + 1000 + repeat * 100 + fold),
             refit=True,

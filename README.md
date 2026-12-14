@@ -98,7 +98,8 @@ back to the top `fallback_k` ANOVA F features. Thus these are regularized
 selection methods with an explicit ANOVA fallback, not guaranteed pure L1/EN
 selection on every fold. Clinical selection acts on encoded columns separately;
 M6 variants continue to keep all clinical columns. All fitting happens inside
-the training folds. Selection hyperparameter tuning is not added in this stage.
+the training folds. EN/LASSO regularization settings remain fixed; alternative
+selectors below tune their output dimension inside inner CV.
 
 ```bash
 python -m rad run --variant all_features --show-config
@@ -111,6 +112,18 @@ added in subsequent changes. Unsupported selectors/models and invalid profile
 references are rejected before training.
 
 ## Notes
+
+Alternative variants: `anova`, `mutual_info`, `mrmr`, `tree`, `shap`, `pca`.
+They share the reference cleaning/ICC/correlation preprocessing and keep clinical
+columns. The output dimension (5/15/30, clipped to available features and, for
+PCA, training sample count) is selected jointly with model settings inside inner
+CV. PCA outputs components, not original feature names. `mrmr` specifically uses
+target mutual information minus mean absolute Spearman redundancy; it is not
+an implementation of pairwise-MI mRMR. Tree selection uses a fixed 100-tree,
+depth-5 random forest. SHAP ranks mean absolute training-fold TreeSHAP values
+from that same selector forest, independently of the downstream classifier.
+SHAP requires the optional `shap` package (`pip install shap`).
+
 
 - Contours are rasterised by pixel centre (the old PIL polygon fill inflated volumes by about 9%).
 - Missing CT slices are interpolated from neighbours (`dicom.missing_slice`) and counted in `audit.csv`.

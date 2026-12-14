@@ -61,7 +61,7 @@ def resolve_variant(cfg, path, name):
         profiles[key] = spec[section][value]
     selection = _mapping(profiles["selection"], "selection profile", {"radiomic", "clinical"})
     # Keep preview lightweight: importing selection would load sklearn.
-    if (selection.get("radiomic") not in {"none", "correlation", "elastic_net", "elastic_net_capped", "lasso"}
+    if (selection.get("radiomic") not in {"none", "correlation", "elastic_net", "elastic_net_capped", "lasso", "anova", "mutual_info", "mrmr", "tree", "shap", "pca"}
             or selection.get("clinical") not in {"all", "elastic_net", "lasso"}):
         raise ValueError("Selection profile contains methods that are not implemented")
     cv = _mapping(profiles["cv"], "CV profile", {"outer_folds", "inner_folds", "repeats"})

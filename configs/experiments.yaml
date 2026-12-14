@@ -4,6 +4,24 @@
 version: 1
 
 selection_profiles:
+  anova:
+    radiomic: anova
+    clinical: all
+  mutual_info:
+    radiomic: mutual_info
+    clinical: all
+  mrmr:
+    radiomic: mrmr
+    clinical: all
+  tree:
+    radiomic: tree
+    clinical: all
+  shap:
+    radiomic: shap
+    clinical: all
+  pca:
+    radiomic: pca
+    clinical: all
   current:
     radiomic: elastic_net_capped
     clinical: all
@@ -33,6 +51,36 @@ cv_profiles:
     repeats: 10
 
 variants:
+  anova:
+    sets: [M2, M5, M6]
+    models: [logreg, svm, rf, xgboost]
+    selection: anova
+    cv: current
+  mutual_info:
+    sets: [M2, M5, M6]
+    models: [logreg, svm, rf, xgboost]
+    selection: mutual_info
+    cv: current
+  mrmr:
+    sets: [M2, M5, M6]
+    models: [logreg, svm, rf, xgboost]
+    selection: mrmr
+    cv: current
+  tree:
+    sets: [M2, M5, M6]
+    models: [logreg, svm, rf, xgboost]
+    selection: tree
+    cv: current
+  shap:
+    sets: [M2, M5, M6]
+    models: [logreg, svm, rf, xgboost]
+    selection: shap
+    cv: current
+  pca:
+    sets: [M2, M5, M6]
+    models: [logreg, svm, rf, xgboost]
+    selection: pca
+    cv: current
   reference:
     sets: [M0, M1, M2, M5, M6]
     models: [logreg, svm, rf, xgboost]
