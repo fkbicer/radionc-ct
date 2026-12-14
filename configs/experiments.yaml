@@ -53,32 +53,32 @@ cv_profiles:
 variants:
   anova:
     sets: [M2, M5, M6]
-    models: [logreg, svm, rf, xgboost]
+    models: [logreg, svm, rf, xgboost, svm_rbf, knn, lda, mlp, lightgbm, catboost]
     selection: anova
     cv: current
   mutual_info:
     sets: [M2, M5, M6]
-    models: [logreg, svm, rf, xgboost]
+    models: [logreg, svm, rf, xgboost, svm_rbf, knn, lda, mlp, lightgbm, catboost]
     selection: mutual_info
     cv: current
   mrmr:
     sets: [M2, M5, M6]
-    models: [logreg, svm, rf, xgboost]
+    models: [logreg, svm, rf, xgboost, svm_rbf, knn, lda, mlp, lightgbm, catboost]
     selection: mrmr
     cv: current
   tree:
     sets: [M2, M5, M6]
-    models: [logreg, svm, rf, xgboost]
+    models: [logreg, svm, rf, xgboost, svm_rbf, knn, lda, mlp, lightgbm, catboost]
     selection: tree
     cv: current
   shap:
     sets: [M2, M5, M6]
-    models: [logreg, svm, rf, xgboost]
+    models: [logreg, svm, rf, xgboost, svm_rbf, knn, lda, mlp, lightgbm, catboost]
     selection: shap
     cv: current
   pca:
     sets: [M2, M5, M6]
-    models: [logreg, svm, rf, xgboost]
+    models: [logreg, svm, rf, xgboost, svm_rbf, knn, lda, mlp, lightgbm, catboost]
     selection: pca
     cv: current
   reference:
@@ -88,36 +88,36 @@ variants:
     cv: current
   all_features:
     sets: [M2, M5, M6]
-    models: [logreg, svm, rf, xgboost]
+    models: [logreg, svm, rf, xgboost, svm_rbf, knn, lda, mlp, lightgbm, catboost]
     selection: all_features
     cv: current
   correlation_only:
     sets: [M2, M5, M6]
-    models: [logreg, svm, rf, xgboost]
+    models: [logreg, svm, rf, xgboost, svm_rbf, knn, lda, mlp, lightgbm, catboost]
     selection: correlation_only
     cv: current
   elastic_net_uncapped:
     sets: [M2, M5, M6]
-    models: [logreg, svm, rf, xgboost]
+    models: [logreg, svm, rf, xgboost, svm_rbf, knn, lda, mlp, lightgbm, catboost]
     selection: elastic_net_uncapped
     cv: current
   lasso:
     sets: [M2, M5, M6]
-    models: [logreg, svm, rf, xgboost]
+    models: [logreg, svm, rf, xgboost, svm_rbf, knn, lda, mlp, lightgbm, catboost]
     selection: lasso
     cv: current
   clinical_all:
     sets: [M1]
-    models: [logreg, svm, rf, xgboost]
+    models: [logreg, svm, rf, xgboost, svm_rbf, knn, lda, mlp, lightgbm, catboost]
     selection: all_features
     cv: current
   clinical_lasso:
     sets: [M1]
-    models: [logreg, svm, rf, xgboost]
+    models: [logreg, svm, rf, xgboost, svm_rbf, knn, lda, mlp, lightgbm, catboost]
     selection: clinical_lasso
     cv: current
   clinical_elastic_net:
     sets: [M1]
-    models: [logreg, svm, rf, xgboost]
+    models: [logreg, svm, rf, xgboost, svm_rbf, knn, lda, mlp, lightgbm, catboost]
     selection: clinical_elastic_net
     cv: current

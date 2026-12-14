@@ -30,7 +30,7 @@ from .validation import (
 
 # (a, b): "does set a add anything over set b?" (report Table 9, last row)
 PAIRS = [("M1", "M0"), ("M2", "M1"), ("M5", "M2"), ("M5", "M1"), ("M6", "M5"), ("M6", "M1")]
-PACKAGES = ["numpy", "pandas", "scikit-learn", "xgboost", "pyradiomics", "SimpleITK", "pydicom"]
+PACKAGES = ["numpy", "pandas", "scikit-learn", "xgboost", "lightgbm", "catboost", "shap", "pyradiomics", "SimpleITK", "pydicom"]
 
 
 def load_inputs(cfg):

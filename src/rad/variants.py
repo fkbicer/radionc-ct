@@ -10,7 +10,9 @@ from pathlib import Path
 import yaml
 
 
-SUPPORTED_MODELS = {"logreg", "svm", "rf", "xgboost"}
+from .model_names import MODEL_NAMES
+
+SUPPORTED_MODELS = set(MODEL_NAMES)
 
 
 def _mapping(value, label, keys):

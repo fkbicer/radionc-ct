@@ -23,7 +23,7 @@ def test_reference_preserves_all_existing_training_settings():
 
 
 @pytest.mark.parametrize("change,match", [
-    (lambda s: s["variants"]["reference"].update(models=["mlp"]), "models"),
+    (lambda s: s["variants"]["reference"].update(models=["unknown"]), "models"),
     (lambda s: s["variants"]["reference"].update(sets=["M3"]), "sets"),
     (lambda s: s["variants"]["reference"].update(cv="missing"), "CV|cv"),
     (lambda s: s["selection_profiles"]["current"].update(radiomic="unknown"), "implemented"),

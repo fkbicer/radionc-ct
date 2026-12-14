@@ -113,6 +113,19 @@ references are rejected before training.
 
 ## Notes
 
+### Model comparison
+
+Comparison variants now use ten models: `logreg`, `svm` (linear), `rf`,
+`xgboost`, `svm_rbf`, `knn`, `lda` (shrinkage LDA), `mlp`, `lightgbm`,
+and `catboost`. `reference` and the default plain run retain the original four.
+Install the optional comparison dependencies with `pip install -e '.[comparison]'`.
+Missing optional models fail explicitly rather than silently disappearing.
+Each model has a small inner-CV grid. MLP uses small hidden layers and L2
+regularization with the LBFGS solver; CatBoost receives the same encoded numeric
+clinical columns as the other models. These grids have different sizes, so
+training cost differs. All comparisons use the same outer patient splits.
+
+
 Alternative variants: `anova`, `mutual_info`, `mrmr`, `tree`, `shap`, `pca`.
 They share the reference cleaning/ICC/correlation preprocessing and keep clinical
 columns. The output dimension (5/15/30, clipped to available features and, for

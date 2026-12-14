@@ -22,6 +22,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+comparison = ["lightgbm>=4", "catboost>=1.2"]
 explain = ["shap>=0.44"]
 dev = ["pytest>=7"]
 
