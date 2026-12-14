@@ -60,8 +60,10 @@ def resolve_variant(cfg, path, name):
             raise ValueError(f"Unknown {key} profile: {value}")
         profiles[key] = spec[section][value]
     selection = _mapping(profiles["selection"], "selection profile", {"radiomic", "clinical"})
-    if selection != {"radiomic": "elastic_net_capped", "clinical": "all"}:
-        raise ValueError("Only radiomic=elastic_net_capped and clinical=all are implemented")
+    # Keep preview lightweight: importing selection would load sklearn.
+    if (selection.get("radiomic") not in {"none", "correlation", "elastic_net", "elastic_net_capped", "lasso"}
+            or selection.get("clinical") not in {"all", "elastic_net", "lasso"}):
+        raise ValueError("Selection profile contains methods that are not implemented")
     cv = _mapping(profiles["cv"], "CV profile", {"outer_folds", "inner_folds", "repeats"})
     for key, value in cv.items():
         minimum = 1 if key == "repeats" else 2
@@ -71,6 +73,13 @@ def resolve_variant(cfg, path, name):
     result["models"] = list(models)
     result["ladder"] = {s: deepcopy(cfg["ladder"][s]) for s in sets}
     result["validation"].update(cv)
+    # Default methods remain implicit for exact compatibility with old configs.
+    result["selection"].pop("radiomic_method", None)
+    result["selection"].pop("clinical_method", None)
+    if selection["radiomic"] != "elastic_net_capped":
+        result["selection"]["radiomic_method"] = selection["radiomic"]
+    if selection["clinical"] != "all":
+        result["selection"]["clinical_method"] = selection["clinical"]
     result["experiment_variant"] = {
         "name": name, "source": str(path), "version": spec["version"],
         "selection_profile": variant["selection"], "selection_methods": deepcopy(selection),

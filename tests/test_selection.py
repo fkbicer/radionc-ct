@@ -1,5 +1,6 @@
 import numpy as np
 import pandas as pd
+import pytest
 
 from rad.selection import (
     CorrelationFilter,
@@ -10,6 +11,69 @@ from rad.selection import (
     build_preprocessor,
 )
 from tests.conftest import SELECTION, make_cohort
+
+
+def test_no_selection_preserves_columns_and_learns_imputation_from_train_only():
+    X, y = make_cohort(n=80, n_noise=20)
+    X["gtv__empty"] = np.nan
+    prep = build_preprocessor({**SELECTION, "radiomic_method": "none"})
+    prep.fit(X.iloc[:60], y[:60])
+    out = prep.transform(X.iloc[60:])
+    assert set(out.columns) == set(X.columns)
+    assert np.isfinite(out.to_numpy()).all()
+    assert prep.fit_index_ == list(X.index[:60])
+    expected = X.iloc[:60]["gtv__mostly_missing"].median()
+    imputer = prep.radiomic_.named_steps["impute"]
+    pos = list(imputer.feature_names_in_).index("gtv__mostly_missing")
+    assert imputer.statistics_[pos] == expected
+
+
+def test_uncapped_selection_can_retain_more_than_fifteen():
+    rng = np.random.default_rng(42)
+    X = pd.DataFrame(rng.normal(size=(200, 25)))
+    y = (X.sum(axis=1) > 0).astype(int)
+    full = ElasticNetSelector(C=10, k_max=None, seed=42).fit(X, y)
+    capped = ElasticNetSelector(C=10, k_max=15, seed=42).fit(X, y)
+    assert len(full.selected_) > 15
+    assert len(capped.selected_) == 15
+    assert set(capped.selected_) <= set(full.selected_)
+
+
+@pytest.mark.parametrize("method", ["correlation", "elastic_net", "lasso"])
+def test_radiomic_methods_preserve_clinical_and_remove_redundancy(method):
+    X, y = make_cohort(n=80, n_noise=20)
+    prep = build_preprocessor({**SELECTION, "radiomic_method": method}).fit(X, y)
+    out = prep.transform(X)
+    assert {"clin__age", "clin__male"} <= set(out.columns)
+    assert "gtv__constant" not in out.columns
+    assert not {"gtv__informative_0", "gtv__informative_0_copy"} <= set(out.columns)
+    assert np.isfinite(out.to_numpy()).all()
+
+
+@pytest.mark.parametrize("method", ["lasso", "elastic_net"])
+def test_clinical_selection_runs_without_radiomics(method):
+    X, y = make_cohort(n=80, n_noise=5)
+    X = X.filter(like="clin__")
+    prep = build_preprocessor({**SELECTION, "clinical_method": method}).fit(X, y)
+    out = prep.transform(X)
+    assert 0 < out.shape[1] <= X.shape[1]
+    selector = prep.clinical_.named_steps["enet"]
+    assert selector.k_max is None
+    assert selector.l1_ratio == (1.0 if method == "lasso" else 0.5)
+
+
+@pytest.mark.parametrize("method", ["none", "correlation", "elastic_net", "lasso"])
+def test_new_selectors_work_inside_nested_cv(method, config):
+    from rad.validation import run_nested_cv
+
+    X, y = make_cohort(n=60, n_noise=8)
+    config["selection"]["radiomic_method"] = method
+    config["validation"].update(outer_folds=2, inner_folds=2, repeats=1)
+    result = run_nested_cv(X, y, "logreg", config)
+    assert result.oof.shape == (1, len(y))
+    assert np.isfinite(result.oof).all()
+    for fold in result.folds:
+        assert set(fold["fit_index"]).isdisjoint(fold["test_index"])
 
 
 def test_cleaning_filters_drop_what_they_should():

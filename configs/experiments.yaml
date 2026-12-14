@@ -7,6 +7,24 @@ selection_profiles:
   current:
     radiomic: elastic_net_capped
     clinical: all
+  all_features:
+    radiomic: none
+    clinical: all
+  correlation_only:
+    radiomic: correlation
+    clinical: all
+  elastic_net_uncapped:
+    radiomic: elastic_net
+    clinical: all
+  lasso:
+    radiomic: lasso
+    clinical: all
+  clinical_lasso:
+    radiomic: none
+    clinical: lasso
+  clinical_elastic_net:
+    radiomic: none
+    clinical: elastic_net
 
 cv_profiles:
   current:
@@ -19,4 +37,39 @@ variants:
     sets: [M0, M1, M2, M5, M6]
     models: [logreg, svm, rf, xgboost]
     selection: current
+    cv: current
+  all_features:
+    sets: [M2, M5, M6]
+    models: [logreg, svm, rf, xgboost]
+    selection: all_features
+    cv: current
+  correlation_only:
+    sets: [M2, M5, M6]
+    models: [logreg, svm, rf, xgboost]
+    selection: correlation_only
+    cv: current
+  elastic_net_uncapped:
+    sets: [M2, M5, M6]
+    models: [logreg, svm, rf, xgboost]
+    selection: elastic_net_uncapped
+    cv: current
+  lasso:
+    sets: [M2, M5, M6]
+    models: [logreg, svm, rf, xgboost]
+    selection: lasso
+    cv: current
+  clinical_all:
+    sets: [M1]
+    models: [logreg, svm, rf, xgboost]
+    selection: all_features
+    cv: current
+  clinical_lasso:
+    sets: [M1]
+    models: [logreg, svm, rf, xgboost]
+    selection: clinical_lasso
+    cv: current
+  clinical_elastic_net:
+    sets: [M1]
+    models: [logreg, svm, rf, xgboost]
+    selection: clinical_elastic_net
     cv: current

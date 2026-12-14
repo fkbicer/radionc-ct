@@ -4,10 +4,10 @@ Everything here is a scikit-learn transformer that learns only in ``fit``. Put
 inside a Pipeline that is fitted on a training fold, nothing about the test
 fold (or the labels outside the fold) reaches the selection.
 
-Radiomic columns go through: missing-rate filter -> median imputation ->
-near-constant filter -> stability (ICC) filter -> z-score -> correlation
-clusters -> elastic-net selection (about 10-15 features). Clinical columns
-(``clin__*``) are only imputed and scaled.
+By default, radiomic columns go through missing-rate filtering, imputation,
+constant/ICC filtering, scaling, correlation filtering and capped elastic net.
+Variants can omit selection, stop at correlation, or use uncapped EN/L1.
+Clinical columns are imputed and scaled, with optional uncapped EN/L1 selection.
 """
 
 from __future__ import annotations
@@ -124,7 +124,8 @@ class CorrelationFilter(BaseEstimator, TransformerMixin):
 
 class ElasticNetSelector(BaseEstimator, TransformerMixin):
     """Keep the features an elastic-net logistic regression gives non-zero weight,
-    at most ``k_max`` (largest |coef|). If it zeroes everything, fall back to the
+    at most ``k_max`` (largest |coef|), or uncapped when None.
+    If it zeroes everything, fall back to the
     ``fallback_k`` features with the largest ANOVA F."""
 
     def __init__(self, C=0.1, l1_ratio=0.5, k_max=15, fallback_k=5, seed=0):
@@ -140,7 +141,7 @@ class ElasticNetSelector(BaseEstimator, TransformerMixin):
         weight = np.abs(model.coef_).max(axis=0)
         chosen = np.flatnonzero(weight > 1e-8)
         self.used_fallback_ = False
-        if len(chosen) > self.k_max:
+        if self.k_max is not None and len(chosen) > self.k_max:
             chosen = chosen[np.argsort(-weight[chosen], kind="stable")[: self.k_max]]
         elif len(chosen) == 0:
             scores, _ = f_classif(X.to_numpy(dtype=float), y)
@@ -184,20 +185,45 @@ class BlockPreprocessor(BaseEstimator, TransformerMixin):
         return pd.concat(parts, axis=1)
 
 
+RADIOMIC_METHODS = {"none", "correlation", "elastic_net", "elastic_net_capped", "lasso"}
+CLINICAL_METHODS = {"all", "elastic_net", "lasso"}
+
+
 def build_preprocessor(sel_cfg, icc=None, seed=0):
-    radiomic = Pipeline([
-        ("missing", MissingRateFilter(sel_cfg["max_missing"])),
+    method = sel_cfg.get("radiomic_method", "elastic_net_capped")
+    clinical_method = sel_cfg.get("clinical_method", "all")
+    if method not in RADIOMIC_METHODS or clinical_method not in CLINICAL_METHODS:
+        raise ValueError(f"Unsupported selection methods: {method}, {clinical_method}")
+
+    def selector(which, capped=False):
+        return ElasticNetSelector(
+            C=sel_cfg["enet"]["C"],
+            l1_ratio=1.0 if which == "lasso" else sel_cfg["enet"]["l1_ratio"],
+            k_max=sel_cfg["k_max"] if capped else None,
+            fallback_k=sel_cfg["fallback_k"], seed=seed)
+
+    # The no-selection arm keeps every column, including constant and empty
+    # training columns. Empty columns are filled with zero by SimpleImputer.
+    if method == "none":
+        rad_steps = [
+            ("impute", SimpleImputer(strategy="median", keep_empty_features=True).set_output(transform="pandas")),
+            ("scale", StandardScaler().set_output(transform="pandas")),
+        ]
+    else:
+        rad_steps = [
+            ("missing", MissingRateFilter(sel_cfg["max_missing"])),
+            ("impute", SimpleImputer(strategy="median").set_output(transform="pandas")),
+            ("constant", NearConstantFilter(sel_cfg["near_constant_variance"])),
+            ("stability", StabilityFilter(icc, sel_cfg["min_icc"])),
+            ("scale", StandardScaler().set_output(transform="pandas")),
+            ("correlation", CorrelationFilter(sel_cfg["corr_threshold"])),
+        ]
+        if method != "correlation":
+            rad_steps.append(("enet", selector(method, method == "elastic_net_capped")))
+    clinical_steps = [
         ("impute", SimpleImputer(strategy="median").set_output(transform="pandas")),
-        ("constant", NearConstantFilter(sel_cfg["near_constant_variance"])),
-        ("stability", StabilityFilter(icc, sel_cfg["min_icc"])),
         ("scale", StandardScaler().set_output(transform="pandas")),
-        ("correlation", CorrelationFilter(sel_cfg["corr_threshold"])),
-        ("enet", ElasticNetSelector(
-            C=sel_cfg["enet"]["C"], l1_ratio=sel_cfg["enet"]["l1_ratio"],
-            k_max=sel_cfg["k_max"], fallback_k=sel_cfg["fallback_k"], seed=seed)),
-    ])
-    clinical = Pipeline([
-        ("impute", SimpleImputer(strategy="median").set_output(transform="pandas")),
-        ("scale", StandardScaler().set_output(transform="pandas")),
-    ])
-    return BlockPreprocessor(radiomic, clinical)
+    ]
+    if clinical_method != "all":
+        clinical_steps.append(("enet", selector(clinical_method)))
+    return BlockPreprocessor(Pipeline(rad_steps), Pipeline(clinical_steps))

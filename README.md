@@ -82,9 +82,33 @@ combined with `--models`, `--sets` or `--repeats`; edit the variant instead so i
 name consistently describes the experiment. The resolved configuration and
 variant metadata are saved by the existing `run.json` recorder.
 
-This is the configuration foundation only. New selectors, new models, batch
-combinations and resume support will be added in subsequent changes. Unsupported
-selectors/models and invalid profile references are rejected before training.
+Available variants also include `all_features`, `correlation_only`,
+`elastic_net_uncapped`, and `lasso` for M2/M5/M6; `clinical_all`,
+`clinical_lasso`, and `clinical_elastic_net` run M1 only.
+
+`all_features` keeps every radiomic column: median imputation (zero for columns
+entirely missing in training) and scaling only, with no missing-rate, constant,
+ICC, correlation or coefficient filtering. The other radiomic variants share
+the existing missing-rate, constant, optional ICC and correlation filters.
+`correlation_only` ends there, while the others add coefficient selection.
+Uncapped elastic net and LASSO have no feature-count cap. LASSO uses L1 only
+(`l1_ratio=1`); both inherit `C` from `selection.enet.C`.
+As in the reference selector, if every coefficient is zero, selection falls
+back to the top `fallback_k` ANOVA F features. Thus these are regularized
+selection methods with an explicit ANOVA fallback, not guaranteed pure L1/EN
+selection on every fold. Clinical selection acts on encoded columns separately;
+M6 variants continue to keep all clinical columns. All fitting happens inside
+the training folds. Selection hyperparameter tuning is not added in this stage.
+
+```bash
+python -m rad run --variant all_features --show-config
+python -m rad run --variant elastic_net_uncapped --show-config
+python -m rad run --variant clinical_lasso --show-config
+```
+
+Additional selectors, new models, batch combinations and resume support will be
+added in subsequent changes. Unsupported selectors/models and invalid profile
+references are rejected before training.
 
 ## Notes
 

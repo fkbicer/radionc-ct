@@ -26,7 +26,7 @@ def test_reference_preserves_all_existing_training_settings():
     (lambda s: s["variants"]["reference"].update(models=["mlp"]), "models"),
     (lambda s: s["variants"]["reference"].update(sets=["M3"]), "sets"),
     (lambda s: s["variants"]["reference"].update(cv="missing"), "CV|cv"),
-    (lambda s: s["selection_profiles"]["current"].update(radiomic="lasso"), "implemented"),
+    (lambda s: s["selection_profiles"]["current"].update(radiomic="mrmr"), "implemented"),
     (lambda s: s["cv_profiles"]["current"].update(outer_folds=1), "outer_folds"),
     (lambda s: s["cv_profiles"]["current"].update(repeats=True), "repeats"),
 ])
@@ -59,3 +59,20 @@ def test_variant_cannot_silently_change_via_cli_overrides(capsys):
               "--experiments", str(ROOT / "configs/experiments.yaml"), "--repeats", "1"])
     assert exc.value.code == 2
     assert "Edit the named variant" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("name,rad,clinical", [
+    ("all_features", "none", "all"),
+    ("correlation_only", "correlation", "all"),
+    ("elastic_net_uncapped", "elastic_net", "all"),
+    ("lasso", "lasso", "all"),
+    ("clinical_all", "none", "all"),
+    ("clinical_lasso", "none", "lasso"),
+    ("clinical_elastic_net", "none", "elastic_net"),
+])
+def test_named_variant_reaches_training_configuration(name, rad, clinical):
+    cfg = resolve_variant(load_config(ROOT / "configs/default.yaml"),
+                          ROOT / "configs/experiments.yaml", name)
+    assert cfg["selection"]["radiomic_method"] == rad
+    assert cfg["selection"].get("clinical_method", "all") == clinical
+    assert set(cfg["ladder"]) == ({"M1"} if name.startswith("clinical_") else {"M2", "M5", "M6"})
