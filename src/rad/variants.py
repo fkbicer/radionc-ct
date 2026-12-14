@@ -33,7 +33,7 @@ def _names(value, label, available):
     return value
 
 
-def resolve_variant(cfg, path, name):
+def resolve_variant(cfg, path, name, cv_profile=None):
     """Return an isolated config; omitted numerical settings inherit from cfg.
 
     The base config owns data paths, extraction settings and random seeds.
@@ -51,6 +51,9 @@ def resolve_variant(cfg, path, name):
     if name not in spec["variants"]:
         raise ValueError(f"Unknown experiment variant: {name}")
     variant = _mapping(spec["variants"][name], "variant", {"sets", "models", "selection", "cv"})
+    variant = dict(variant)
+    if cv_profile is not None:
+        variant["cv"] = cv_profile
     if set(variant) != {"sets", "models", "selection", "cv"}:
         raise ValueError("Variant requires sets, models, selection and cv")
     sets = _names(variant["sets"], "sets", cfg["ladder"])

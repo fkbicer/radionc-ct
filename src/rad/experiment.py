@@ -74,8 +74,18 @@ def run_experiment(cfg, X, y, icc=None, models=None, sets=None, out_dir=None, lo
     models = models or cfg["models"]
     ladder = {k: v for k, v in cfg["ladder"].items() if not sets or k in sets}
     v = cfg["validation"]
+    from .validation import make_outer_splits
+    import hashlib
+    splits = make_outer_splits(X, y, v["outer_folds"], v["repeats"], cfg["seed"])
+    manifest = pd.DataFrame([
+        {"repeat": r, "fold": f, "patient_id": str(X.index[i]), "label": int(y[i])}
+        for r, f, _, test in splits for i in test
+    ])
+    split_csv = manifest.to_csv(index=False)
+    split_hash = hashlib.sha256(split_csv.encode("utf-8")).hexdigest()
     out_dir = Path(out_dir) if out_dir else resolve(cfg, cfg["paths"]["outputs_dir"]) / datetime.now().strftime("%Y%m%d-%H%M%S")
     out_dir.mkdir(parents=True, exist_ok=True)
+    (out_dir / "cv_splits.csv").write_text(split_csv, encoding="utf-8")
 
     rows, oof_rows, sel_rows, pooled_by = [], [], [], {}
     for set_name, spec in ladder.items():
@@ -128,6 +138,8 @@ def run_experiment(cfg, X, y, icc=None, models=None, sets=None, out_dir=None, lo
         pd.concat(oof_rows, ignore_index=True).to_csv(out_dir / "oof_predictions.csv", index=False)
     record = run_record(cfg, {
         "n_patients": int(len(y)),
+        "cv_split_sha256": split_hash,
+        "cv_split_file": "cv_splits.csv",
         "class_counts": {int(k): int((y == k).sum()) for k in np.unique(y)},
         "models_tried": sorted({r["model"] for r in rows}),
         "sets_tried": sorted({r["set"] for r in rows}),

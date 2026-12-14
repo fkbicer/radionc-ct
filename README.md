@@ -113,6 +113,26 @@ references are rejected before training.
 
 ## Notes
 
+### CV comparison
+
+Every named variant supports `--cv-profile cv5` (80/20) or `--cv-profile cv10`
+(90/10). Both use ten repeats and three inner folds. `current` remains the
+original five-fold profile. For example:
+
+```bash
+python -m rad run --variant all_features --cv-profile cv5 --show-config
+python -m rad run --variant all_features --cv-profile cv10 --show-config
+```
+
+Remove `--show-config` to train. Models and feature sets share outer splits when
+patient IDs/order, labels, seed and CV settings match. Each run saves
+`cv_splits.csv` (one test assignment per patient per repeat) and its SHA-256 in
+`run.json`. The training group is the complement of that fold's test patients.
+Changing cohort or patient order requires a new comparison; verify split hashes
+before pairing runs. Five-fold and ten-fold results have different splits and
+should be reported separately. Duplicate patient IDs and insufficient per-class
+counts are rejected. This stage does not launch the full experiment matrix.
+
 ### Model comparison
 
 Comparison variants now use ten models: `logreg`, `svm` (linear), `rf`,

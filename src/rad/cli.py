@@ -37,6 +37,7 @@ def main(argv=None):
     p.add_argument("--sets", help="comma-separated ladder sets, e.g. M1,M6")
     p.add_argument("--repeats", type=int, help="override validation.repeats")
     p.add_argument("--variant", help="named experiment in --experiments")
+    p.add_argument("--cv-profile", help="CV profile from --experiments; requires --variant")
     p.add_argument("--experiments", default="configs/experiments.yaml")
     p.add_argument("--show-config", action="store_true", help="print resolved run settings without training")
 
@@ -89,11 +90,13 @@ def main(argv=None):
         for name in prep.selected_features_:
             print("  ", name)
     elif args.command == "run":
+        if args.cv_profile and not args.variant:
+            parser.error("--cv-profile requires --variant")
         if args.variant:
             from .variants import resolve_variant
 
             try:
-                cfg = resolve_variant(cfg, args.experiments, args.variant)
+                cfg = resolve_variant(cfg, args.experiments, args.variant, args.cv_profile)
             except (ValueError, OSError) as exc:
                 parser.error(str(exc))
         if args.variant and (args.models or args.sets or args.repeats is not None):

@@ -25,6 +25,30 @@ class CVResult:
     folds: list              # one dict per outer fold
 
 
+def make_outer_splits(X, y, outer_folds, repeats, seed):
+    """Deterministic patient splits shared by every model and feature set.
+
+    Patient order and labels are part of the split identity; neither may change
+    between paired runs. No feature values enter this function.
+    """
+    y = np.asarray(y)
+    if not X.index.is_unique or X.index.hasnans:
+        raise ValueError("Cross-validation requires unique, non-missing patient IDs")
+    if len(X) != len(y) or y.ndim != 1 or set(np.unique(y)) != {0, 1}:
+        raise ValueError("Cross-validation requires aligned binary 0/1 labels")
+    for name, value, minimum in (("outer_folds", outer_folds, 2), ("repeats", repeats, 1)):
+        if type(value) is not int or value < minimum:
+            raise ValueError(f"{name} must be an integer >= {minimum}")
+    if min(np.count_nonzero(y == 0), np.count_nonzero(y == 1)) < outer_folds:
+        raise ValueError("Each class must contain at least outer_folds patients")
+    splits = []
+    for r in range(repeats):
+        outer = StratifiedKFold(outer_folds, shuffle=True, random_state=seed + r)
+        for f, (train, test) in enumerate(outer.split(np.zeros(len(y)), y)):
+            splits.append((r, f, train, test))
+    return splits
+
+
 def _fit_fold(X, y, model_name, cfg, icc, seed, repeat, fold, train, test):
     v = cfg["validation"]
     estimator, grid = build_model(model_name, seed)
@@ -72,11 +96,7 @@ def run_nested_cv(X, y, model_name, cfg, icc=None, seed=None, repeats=None):
     seed = cfg["seed"] if seed is None else seed
     repeats = v["repeats"] if repeats is None else repeats
     y = np.asarray(y)
-    splits = []
-    for r in range(repeats):
-        outer = StratifiedKFold(v["outer_folds"], shuffle=True, random_state=seed + r)
-        for f, (train, test) in enumerate(outer.split(np.zeros(len(y)), y)):
-            splits.append((r, f, train, test))
+    splits = make_outer_splits(X, y, v["outer_folds"], repeats, seed)
     results = Parallel(n_jobs=v["n_jobs"])(
         delayed(_fit_fold)(X, y, model_name, cfg, icc, seed, r, f, tr, te) for r, f, tr, te in splits
     )

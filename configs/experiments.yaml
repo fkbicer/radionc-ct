@@ -45,6 +45,14 @@ selection_profiles:
     clinical: elastic_net
 
 cv_profiles:
+  cv5:
+    outer_folds: 5
+    inner_folds: 3
+    repeats: 10
+  cv10:
+    outer_folds: 10
+    inner_folds: 3
+    repeats: 10
   current:
     outer_folds: 5
     inner_folds: 3
