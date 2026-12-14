@@ -36,6 +36,9 @@ def main(argv=None):
     p.add_argument("--models", help="comma-separated, default from config")
     p.add_argument("--sets", help="comma-separated ladder sets, e.g. M1,M6")
     p.add_argument("--repeats", type=int, help="override validation.repeats")
+    p.add_argument("--variant", help="named experiment in --experiments")
+    p.add_argument("--experiments", default="configs/experiments.yaml")
+    p.add_argument("--show-config", action="store_true", help="print resolved run settings without training")
 
     p.add_argument("--no-report", action="store_true")
 
@@ -86,6 +89,27 @@ def main(argv=None):
         for name in prep.selected_features_:
             print("  ", name)
     elif args.command == "run":
+        if args.variant:
+            from .variants import resolve_variant
+
+            try:
+                cfg = resolve_variant(cfg, args.experiments, args.variant)
+            except (ValueError, OSError) as exc:
+                parser.error(str(exc))
+        if args.variant and (args.models or args.sets or args.repeats is not None):
+            parser.error("Edit the named variant instead of combining it with --models/--sets/--repeats")
+        if args.show_config:
+            import json
+
+            preview = dict(cfg)
+            if args.models:
+                preview["models"] = args.models.split(",")
+            if args.sets:
+                preview["ladder"] = {s: cfg["ladder"][s] for s in args.sets.split(",")}
+            if args.repeats:
+                preview["validation"] = {**cfg["validation"], "repeats": args.repeats}
+            print(json.dumps(preview, indent=2))
+            return
         from .experiment import load_inputs, run_experiment
         from .report import build_report
 

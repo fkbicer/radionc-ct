@@ -1,0 +1,22 @@
+# Named experiment definitions. This file does not start a matrix run.
+# Numerical selection settings (including k_max=15), data paths and seeds
+# are inherited from --config (configs/default.yaml by default).
+version: 1
+
+selection_profiles:
+  current:
+    radiomic: elastic_net_capped
+    clinical: all
+
+cv_profiles:
+  current:
+    outer_folds: 5
+    inner_folds: 3
+    repeats: 10
+
+variants:
+  reference:
+    sets: [M0, M1, M2, M5, M6]
+    models: [logreg, svm, rf, xgboost]
+    selection: current
+    cv: current

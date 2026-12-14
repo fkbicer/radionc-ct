@@ -64,6 +64,28 @@ pytest
 
 `quality` writes calibration tables and contour overlays (GTV red, ring teal) into the run folder; images are derived from DICOM and stay out of git. `reviewed_visually` in `review.csv` stays `False` until an expert has checked them.
 
+## Named experiments
+
+`configs/experiments.yaml` defines named combinations of data sets, models,
+selection profiles and CV profiles. The initial `reference` variant reproduces
+the existing default run: M0/M1/M2/M5/M6, four models, capped elastic-net
+selection, all clinical columns, and 5 outer folds × 10 repeats with 3 inner folds.
+Numerical selection settings, paths and seeds come from `--config`.
+
+```bash
+python -m rad run --variant reference --show-config  # inspect settings; no data loading or training
+python -m rad run --variant reference                # run the reference experiment
+```
+
+Plain `python -m rad run` keeps its existing behavior. Named variants cannot be
+combined with `--models`, `--sets` or `--repeats`; edit the variant instead so its
+name consistently describes the experiment. The resolved configuration and
+variant metadata are saved by the existing `run.json` recorder.
+
+This is the configuration foundation only. New selectors, new models, batch
+combinations and resume support will be added in subsequent changes. Unsupported
+selectors/models and invalid profile references are rejected before training.
+
 ## Notes
 
 - Contours are rasterised by pixel centre (the old PIL polygon fill inflated volumes by about 9%).
