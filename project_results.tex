@@ -1,0 +1,81 @@
+% Derleme: pdflatex project_results.tex (iki kez)
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[main=turkish,english]{babel}
+\usepackage{geometry,booktabs,longtable,array,graphicx}
+\geometry{margin=2.3cm}
+\usepackage[hidelinks]{hyperref}
+\newcommand{\auc}{AUC}
+\title{Tedavi Öncesi Akciğer BT Radyomikleri ile İki Yıllık Mortalite Tahmini}
+\author{NSCLC-Radiomics Lung1 Proje Sonuç Raporu}
+\date{25 Kasım 2026}
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Bu çalışmada evre III küçük hücreli dışı akciğer kanseri hastalarının tedavi öncesi planlama BT görüntülerinden elde edilen radyomik özelliklerin iki yıl içindeki mortaliteyi tahmin etme gücü incelendi. Klinik tabloda 287 hasta vardı; BT verisi eksik olan bir hasta çıkarıldı ve 286 hasta analiz edildi. Tekrarlı iç içe çapraz doğrulamada en yüksek ortalama \auc, primer tümör ve çevresindeki geometrik 5\,mm halkayı kullanan random forest modelinde 0.606 olarak bulundu. Sonuç, sınırlı ayırt etme gücüne işaret eder ve bağımsız doğrulama olmadan klinik kullanımı desteklemez.
+\end{abstract}
+
+\section{Amaç ve veri}
+Amaç, tedavi öncesinde bilinen klinik bilgiler ve planlama BT'sinden çıkarılan özelliklerle 730 gün içindeki mortaliteyi sınıflandırmaktır. Etiket 1, 730 günden önce ölüm; etiket 0, en az 730 günlük takip anlamına gelir. Analiz kümesinde 173 pozitif ve 113 negatif hasta vardır. \texttt{LUNG1-409} hastasının RTSTRUCT dosyası bulunmasına rağmen BT kesitleri olmadığı için bu hasta dışlanmıştır. Hasta kimlikleri klinik tablo ve DICOM başlıkları üzerinden eşleştirilmiştir.
+
+\section{Yöntem}
+Primer tümörün \texttt{GTV-1} konturu kullanıldı. İkinci bölge, GTV dışına doğru hesaplanan ve GTV'yi içermeyen geometrik 5\,mm halkadır. Bu halka akciğer maskesiyle sınırlandırılmadığından plevra, göğüs duvarı veya mediasten komşuluğundaki dokuları içerebilir; yalnız akciğer parankimi olarak yorumlanmamalıdır.
+
+Her hastadan 214 radyomik özellik (GTV ve periferi toplamı) çıkarıldı. Yaş, T ve N evresi, cinsiyet ve histolojiden 9 klinik model sütunu üretildi. Takip süresi ve olay durumu yalnız etiket için kullanıldı. Radyomik seçim zinciri eksiklik ve sabitlik filtresi, yüksek korelasyonlu özelliklerin azaltılması ve en çok 15 radyomik özelliği tutan elastic-net seçiminden oluşur. Bu işlemler her eğitim katında yeniden öğrenildi; test katı özellik seçimine dahil edilmedi. ICC kararlılık tablosu bulunmadığından ilgili filtre özellik elemedi.
+
+Karşılaştırılan özellik kümeleri: M0 (baseline: yalnız eğitim verisindeki olay oranı), M1 (clinical), M2 (GTV radiomics), M5 (GTV + 5\,mm peritumoral radiomics) ve M6 (GTV + peritumoral + clinical). Logistic regression, linear SVM, random forest ve XGBoost değerlendirildi. Dış doğrulama 5 kat ve 10 tekrar, iç hiperparametre seçimi 3 kat kullandı. Toplam 17 yapılandırma raporlandı. Aşağıdaki \auc\ değerleri dış test katlarındaki 10 tekrarın ortalamasıdır; 95\% confidence interval (CI) tekrar ortalamalı hasta tahminlerinin 1000 bootstrap örneklemesinden hesaplanmıştır.
+
+\subsection*{Metriklerin anlamı}
+\begin{description}
+\item[AUC (Area Under the ROC Curve):] Modelin rastgele seçilmiş bir olay hastasına, rastgele seçilmiş olay olmayan bir hastadan daha yüksek risk puanı verme olasılığı. 0.5 yaklaşık rastgele sıralama, 1.0 kusursuz sıralamadır. Tek başına olasılık kalibrasyonunu göstermez.
+\item[SD (Standard Deviation):] On farklı dış çapraz doğrulama tekrarında hesaplanan AUC değerlerinin standart sapması. Veri bölünmeleri arasındaki oynaklığı gösterir; hasta örneklemesine ait güven aralığıyla aynı şey değildir.
+\item[95\% CI (Confidence Interval):] Hasta düzeyinde bootstrap ile hesaplanan AUC belirsizlik aralığı. Buradaki CI, 17 aday arasından en yüksek AUC'nin seçilmesinin yarattığı belirsizliği kapsamaz.
+\item[Balanced accuracy:] Sensitivity (olayları doğru yakalama oranı) ile specificity (olay olmayanları doğru tanıma oranı) değerlerinin aritmetik ortalaması. 0.5 rastgele/tek sınıf tahmini düzeyindedir.
+\item[Baseline:] M0 modeli görüntü veya klinik özellik kullanmaz; eğitim grubundaki olay oranına göre risk verir. Diğer modeller için başlangıç karşılaştırmasıdır.
+\item[Brier score:] Tahmin edilen risk olasılığı ile gerçek 0/1 etiket arasındaki ortalama kare hata. Daha düşük değer daha iyidir.
+\end{description}
+
+\section{Sonuçlar}
+\small
+\begin{longtable}{@{}llrrrr@{}}
+\caption{Tüm model sonuçları. CI: 95\% confidence interval; Bal. acc.: balanced accuracy.}\label{tab:metrics}\\
+\toprule
+Küme & Model & \auc & SD & 95\% CI & Bal. acc.\\
+\midrule
+\endfirsthead
+\toprule Küme & Model & \auc & SD & 95\% CI & Bal. acc.\\ \midrule
+\endhead
+M0 & Baseline & 0.491 & 0.000 & 0.405--0.535 & 0.500\\
+M1 & Lojistik & 0.491 & 0.017 & 0.430--0.570 & 0.495\\
+M1 & SVM & 0.475 & 0.028 & 0.378--0.517 & 0.499\\
+M1 & Random forest & 0.527 & 0.019 & 0.464--0.603 & 0.536\\
+M1 & XGBoost & 0.569 & 0.027 & 0.519--0.653 & 0.546\\
+M2 & Lojistik & 0.579 & 0.010 & 0.520--0.657 & 0.548\\
+M2 & SVM & 0.581 & 0.011 & 0.520--0.660 & 0.534\\
+M2 & Random forest & 0.583 & 0.015 & 0.526--0.663 & 0.562\\
+M2 & XGBoost & 0.574 & 0.021 & 0.526--0.656 & 0.538\\
+M5 & Lojistik & 0.595 & 0.021 & 0.543--0.678 & 0.566\\
+M5 & SVM & 0.596 & 0.018 & 0.536--0.674 & 0.552\\
+M5 & Random forest & \textbf{0.606} & 0.009 & 0.550--0.686 & 0.576\\
+M5 & XGBoost & 0.582 & 0.013 & 0.529--0.673 & 0.556\\
+M6 & Lojistik & 0.591 & 0.020 & 0.541--0.679 & 0.557\\
+M6 & SVM & 0.588 & 0.020 & 0.531--0.669 & 0.545\\
+M6 & Random forest & 0.606 & 0.008 & 0.548--0.684 & 0.573\\
+M6 & XGBoost & 0.593 & 0.010 & 0.545--0.684 & 0.563\\
+\bottomrule
+\end{longtable}
+\normalsize
+
+En yüksek ortalama \auc\ M5 random forest için 0.6064 idi; M6 random forest 0.6061 ile hemen ardından geldi. M5 random forest'ın sensitivity değeri 0.657 ve specificity değeri 0.496 idi. Paired bootstrap karşılaştırmasında M5--M2 random forest \auc\ farkı 0.0209 (95\% CI: $-0.0084$--0.0497), M6--M5 farkı 0.0011 (95\% CI: $-0.0118$--0.0134) bulundu. Her iki aralık da sıfırı içerir; periferi veya klinik eklemenin anlamlı katkısı gösterilemedi.
+
+Tekrar ortalamalı dış kat tahminleriyle M5 random forest'ın Brier skoru 0.2355, sabit prevalans tahminine göre Brier iyileşmesi yaklaşık \%1.5 idi. Bu sayı Tablo~\ref{tab:metrics}'te verilmeyen tekrar başına ortalama Brier değerinden (0.2381) farklı bir özetleme yöntemine dayanır.
+
+\section{Kalite denetimi ve sınırlamalar}
+286 hastada radyomik çıkarımı tamamlandı. Seçilen 20 hastanın üçer BT kesitindeki GTV ve halka görsellerinde belirgin hizalama kayması görülmedi; bu gözlem tüm hacimlerin klinik uzman tarafından onaylandığı anlamına gelmez. Resmî IBSI referans fantomuyla sayısal karşılaştırma ve harici kohort doğrulaması yapılmadı. Permütasyon analizi tamamlanmadığı için bu raporda permütasyon p değeri sunulmaz. En yüksek \auc\ 17 yapılandırma arasından seçildiğinden, tek modele ait güven aralığı bu seçimin oluşturduğu iyimserliği kapsamaz.
+
+\section{Sonuç}
+Bu kohortta BT radyomikleri sınırlı bir prognostik sinyal göstermiştir. Yaklaşık 0.61 \auc\ ve küçük kalibrasyon kazancı, yöntemi araştırma prototipi olarak sunmaya uygundur; bireysel klinik karar için yeterli kanıt sağlamaz. Sonraki çalışma için bağımsız doğrulama, standart fantom kontrolü ve periferi tanımına ilişkin önceden planlanmış duyarlılık analizi önerilir.
+
+\end{document}

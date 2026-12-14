@@ -12,7 +12,6 @@ from rad.validation import (
     holm,
     net_benefit,
     paired_bootstrap_auc,
-    permutation_test,
     run_nested_cv,
     summarize,
 )
@@ -103,14 +102,6 @@ def test_holm_is_monotone_and_bounded():
     adj = holm([0.01, 0.04, 0.03, 0.5])
     assert adj == pytest.approx([0.04, 0.09, 0.09, 0.5])
     assert max(adj) <= 1.0
-
-
-def test_permutation_test_p_value_ranges(config):
-    X, y = make_cohort(n=100, n_noise=30, signal=1.5, seed=5)
-    config["validation"].update(repeats=1, outer_folds=3)
-    auc, _, _ = _auc(config, X, y, "logreg")
-    p, null = permutation_test(X, y, "logreg", config, None, auc, n_perm=6, seed=1)
-    assert p <= 2 / 7 and 0.3 < null.mean() < 0.7
 
 
 def test_net_benefit_of_perfect_model_beats_treat_all():

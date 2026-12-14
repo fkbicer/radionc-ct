@@ -75,12 +75,13 @@ def build_report(out_dir):
     best = candidates.sort_values("auc", ascending=False).iloc[0] if len(candidates) else None
 
     cols = ["set", "model", "auc", "auc_ci_low", "auc_ci_high", "balanced_accuracy", "f1_macro", "brier", "ece"]
-    cols += [c for c in ("n_radiomic_selected", "permutation_p") if c in metrics]
+    cols += [c for c in ("n_radiomic_selected",) if c in metrics]
     parts = [
         f"<h1>Results</h1><p>{record['n_patients']} patients, classes {html.escape(str(record['class_counts']))}; "
         f"{record['n_configurations']} configurations tried (all are listed). Seed {record['seed']}, "
         f"commit {html.escape(str(record['git_commit']))}. Exploratory single-centre result; "
-        "no separate test set, so every number comes from nested cross-validation.</p>",
+        "no separate test set, so every number comes from nested cross-validation. "
+        "Periphery is the geometric 5 mm ring outside GTV-1, not a lung-parenchyma-only region.</p>",
         "<h2>Performance</h2>", f'<img src="{_forest(candidates)}">' if len(candidates) else "",
         _table(metrics[cols]),
     ]

@@ -9,7 +9,7 @@ Raw patient images never enter git. Folders carry a study ID only (`P001`, `LUNG
 1. **Extract** (`rad extract`): the largest CT series and its RTSTRUCT are read, HU converted, masks built for the tumor (GTV) and a 5 mm ring around it (ring excludes the GTV), then PyRadiomics computes 107 features per region (shape, firstorder, GLCM, GLRLM, GLSZM, NGTDM, GLDM; original image, 2 mm resampling, `binWidth=25`). Total: 214 features per patient. Settings live in `configs/default.yaml`.
 2. **Dataset** (`rad dataset`): joins radiomics, 5 clinical variables (age, sex, T stage, N stage, histology; 9 columns) and the label `label_2yr`. Survival time, event and label are never used as features (`LeakageError`).
 3. **Selection** (inside every training fold): missing-rate filter, near-constant filter, correlation clusters (|rho| > 0.9, keep one per cluster), then elastic net keeps at most 15 radiomic features. Clinical columns are imputed and scaled only.
-4. **Models and validation** (`rad run`): logistic regression, linear SVM, random forest and XGBoost on five feature sets (M0 baseline, M1 clinical, M2 GTV, M5 GTV + ring, M6 M5 + clinical). Repeated stratified nested cross-validation (5 folds x 10 repeats, inner 3 folds), split by patient. Bootstrap confidence intervals, paired bootstrap with Holm correction for set comparisons, optional permutation test (`--permutations N`).
+4. **Models and validation** (`rad run`): logistic regression, linear SVM, random forest and XGBoost on five feature sets (M0 baseline, M1 clinical, M2 GTV, M5 GTV + ring, M6 M5 + clinical). Repeated stratified nested cross-validation (5 folds x 10 repeats, inner 3 folds), split by patient. Bootstrap confidence intervals, paired bootstrap with Holm correction for set comparisons.
 
 ## Results (Lung1, stage III)
 
@@ -26,7 +26,7 @@ Mean out-of-fold AUC over 5 x 10 nested CV:
 - Best: random forest on M5, AUC 0.606 (95% CI 0.550-0.686). Clinical data alone is near chance.
 - Adding the ring (M5 - M2, +0.021) or clinical data (M6 - M5, +0.001) gave no demonstrable gain; both intervals include zero.
 - Most selected features: ring NGTDM Strength (98% of folds), ring first-order Maximum (90%), GTV GLDM Large Dependence Low Gray Level (86%).
-- Caveats: the best value is the maximum over 17 configurations (optimistic), there is no independent validation, and the permutation test was not run. Lung1 contains CT only (no PET).
+- Caveats: the best value is the maximum over 17 configurations (optimistic), there is no independent validation,. Lung1 contains CT only (no PET).
 
 ## Where things are
 
@@ -58,6 +58,7 @@ python -m rad run                      # model ladder x models, nested CV -> out
 python -m rad explain --set M6 --model logreg   # coefficients / SHAP
 python -m rad report                   # rebuild report.html of the last run
 python -m rad quality --run outputs/<timestamp> # calibration tables, contour review images
+python -c 'from rad.pdf_report import build_pdf; print(build_pdf("outputs/<timestamp>"))' # PDF report
 pytest
 ```
 

@@ -166,23 +166,6 @@ def holm(p_values):
     return adjusted.tolist()
 
 
-def permutation_test(X, y, model_name, cfg, icc, observed_auc, n_perm, seed=0):
-    """The whole pipeline (selection included) is re-run on shuffled labels.
-
-    The null uses ``permutation_repeats`` CV repeats, fewer than the observed
-    estimate; its AUC is therefore noisier, which makes the test conservative.
-    """
-    rng = np.random.default_rng(seed)
-    repeats = cfg["validation"]["permutation_repeats"]
-    null = []
-    for i in range(n_perm):
-        shuffled = rng.permutation(np.asarray(y))
-        result = run_nested_cv(X, shuffled, model_name, cfg, icc, seed=seed + 10_000 + i, repeats=repeats)
-        null.append(float(np.mean([roc_auc_score(shuffled, row) for row in result.oof])))
-    null = np.asarray(null)
-    return float((1 + (null >= observed_auc).sum()) / (1 + n_perm)), null
-
-
 def net_benefit(y, p, thresholds):
     """Decision-curve net benefit of the model and of treating everyone."""
     y, p = np.asarray(y), np.asarray(p)

@@ -24,7 +24,6 @@ from .validation import (
     bootstrap_ci,
     holm,
     paired_bootstrap_auc,
-    permutation_test,
     run_nested_cv,
     summarize,
 )
@@ -70,7 +69,7 @@ def run_record(cfg, extra=None):
     return record
 
 
-def run_experiment(cfg, X, y, icc=None, models=None, sets=None, permutations=0, out_dir=None, log=print):
+def run_experiment(cfg, X, y, icc=None, models=None, sets=None, out_dir=None, log=print):
     y = np.asarray(y)
     models = models or cfg["models"]
     ladder = {k: v for k, v in cfg["ladder"].items() if not sets or k in sets}
@@ -101,9 +100,6 @@ def run_experiment(cfg, X, y, icc=None, models=None, sets=None, permutations=0, 
                 "set": set_name, "model": model, "n_features_in": Xs.shape[1],
                 "n_radiomic_selected": float(n_radiomic), "auc_ci_low": lo, "auc_ci_high": hi, **summary,
             }
-            if permutations and model != "prior":
-                p_value, _ = permutation_test(Xs, y, model, cfg, icc, summary["auc"], permutations, cfg["seed"])
-                row["permutation_p"] = p_value
             rows.append(row)
             pooled_by[(set_name, model)] = pooled
             oof_rows.append(pd.DataFrame({"patient_id": Xs.index, "y": y, "set": set_name, "model": model, "p": pooled}))
@@ -136,7 +132,6 @@ def run_experiment(cfg, X, y, icc=None, models=None, sets=None, permutations=0, 
         "models_tried": sorted({r["model"] for r in rows}),
         "sets_tried": sorted({r["set"] for r in rows}),
         "n_configurations": len(rows),
-        "permutations": permutations,
     })
     (out_dir / "run.json").write_text(json.dumps(record, indent=2, default=str))
     log(f"wrote {out_dir}")

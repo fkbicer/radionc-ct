@@ -1,0 +1,67 @@
+% PDFLaTeX ile derlenir: pdflatex cheat_sheet.tex
+\documentclass[9pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[main=turkish,english]{babel}
+\usepackage[margin=1.35cm]{geometry}
+\usepackage{multicol,booktabs,enumitem,xcolor}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{3pt}
+\setlist[itemize]{leftmargin=*,nosep,topsep=2pt}
+\newcommand{\topic}[1]{\vspace{5pt}{\large\bfseries\color{blue!55!black}#1}\par\vspace{1pt}}
+\begin{document}
+\begin{center}
+{\Large\bfseries Lung1 BT Radyomik Projesi -- Cheat Sheet}\\[2pt]
+{\small Evre III NSCLC, iki yıllık mortalite tahmini; 286 analiz hastası}
+\end{center}
+\begin{multicols}{2}
+
+\topic{Hedef ve veri}
+\textbf{Hedef:} Tedavi başlangıcından sonraki 730 gün içinde ölüm (1) veya en az 730 gün izlenip bu sürede ölüm olmaması (0). 173 pozitif, 113 negatif. Klinik tablodaki 287 hastadan LUNG1-409'un BT'si yok: 286 hasta analiz edildi.
+
+\textbf{Girdiler:} 214 BT radyomik özelliği + 9 klinik sütun. Klinik: yaş, T, N, cinsiyet ve histoloji. Survival time ve event yalnız etiketi üretir; modele özellik olarak verilmez.
+
+\topic{M0, M1, M2, M5, M6 nedir?}
+\begin{itemize}
+\item \textbf{M0 -- baseline:} Hasta özelliği yok; eğitim grubundaki olay oranını herkese verir.
+\item \textbf{M1 -- clinical:} Yalnız klinik özellikler.
+\item \textbf{M2 -- GTV:} Yalnız \texttt{GTV-1} (primer tümör) radyomikleri.
+\item \textbf{M5 -- GTV + periphery:} Tümör ve dışındaki 5 mm halkanın radyomikleri.
+\item \textbf{M6 -- combined:} M5 + klinik özellikler.
+\end{itemize}
+M3/M4 bu Lung1 analizinde yok; PET verisi kullanılmıyor. \textbf{Periphery}, yalnız akciğer parankimi değildir: halka göğüs duvarı veya mediastene de uzanabilir.
+
+\topic{Modeller: soru gelirse kısa cevap}
+\textbf{Logistic regression nedir?} Her özelliğe bir ağırlık verir ve bu ağırlıkları birleştirerek ölüm olasılığı hesaplar. ``Yaş veya bir BT özelliği artınca risk hangi yönde değişiyor?'' sorusuna katsayılarla cevap verilebilir. \textbf{Bu projede:} Elastic-net cezası modeli sade tutar: bazı katsayıları sıfırlar, diğerlerini küçültür. Sınırı: esas olarak doğrusal ilişkileri öğrenir.
+
+\textbf{SVM nedir?} Olay olan ve olmayan hastaları özellik uzayında ayıran bir sınır bulur. Sınırı iki gruba da mümkün olduğunca uzak tutmaya çalışır. \textbf{Bu projede:} Doğrusal SVM kullanılır; ham kararı olasılık olmadığı için sonradan sigmoid kalibrasyonuyla olasılığa çevrilir. Sınırı: karmaşık doğrusal olmayan ilişkileri kendiliğinden yakalamaz.
+
+\textbf{Random forest nedir?} Çok sayıda karar ağacının ortak tahminidir. Her ağaç ``özellik şu eşikten büyük mü?'' gibi sorularla hastaları ayırır; 300 ağacın sonuçları birleştirilir. \textbf{Avantajı:} Özellikler arasındaki doğrusal olmayan ilişkileri yakalayabilir. \textbf{Sınırı:} Tek bir katsayıyla açıklanamaz; az hastada gereğinden fazla öğrenebilir. Bu yüzden ağaçlar sığ tutuldu.
+
+\textbf{XGBoost nedir?} Yine ağaç kullanır ama RF'den farklı olarak ağaçları sırayla eğitir; her yeni ağaç önceki tahminin hatasını azaltır. \textbf{Avantajı:} Karmaşık ilişkileri yakalayabilir. \textbf{Sınırı:} Küçük veride aşırı öğrenebilir; bu nedenle sığ ağaç ve güçlü düzenleme kullanıldı.
+
+\textbf{RF ile XGBoost'un farkı?} RF birçok ağacı birbirinden bağımsız kurup ortalar; XGBoost ağaçları sırayla kurarak önceki hataları düzeltir.
+
+\textbf{Elastic-net neden iki yerde geçiyor?} Önce bütün modeller için radyomik özellik seçer (en çok 15). Ayrıca logistic regression modelinin kendi katsayılarını da düzenler. Seçim ve son tahmin iki ayrı adımdır.
+
+\textbf{Elastic-net tam olarak nedir?} Logistic regression'a eklenen iki cezanın birleşimidir. \textbf{L1} gereksiz gördüğü özelliklerin katsayısını sıfıra indirir; böylece özellik seçer. \textbf{L2} katsayıları küçültür; modelin tek bir özelliğe aşırı dayanmasını azaltır. \texttt{l1\_ratio}, L1 ile L2 arasındaki dengeyi belirler. \texttt{C} küçüldükçe toplam ceza güçlenir. Örnek: 74 aday özellikten bazılarının katsayısı sıfır olur; kalanların mutlak katsayısı en büyük olan en fazla 15 radyomik özellik tutulur. Bu 15 sayısı ayarlarda belirlenmiş üst sınırdır, verinin keşfettiği zorunlu sayı değildir.
+
+\textbf{Ayarlar nasıl seçildi?} İç CV ile: logistic regression için $C$ ve L1/L2 oranı; SVM için $C$; RF için ağaç derinliği ve minimum yaprak büyüklüğü; XGBoost için ağaç derinliği ve öğrenme hızı. Dış test hastaları bu seçime katılmadı.
+
+\topic{Radyomik ve özellik seçimi}
+CT pikselleri HU'ya çevrilir; RTSTRUCT konturu CT ızgarasına oturtulur. GTV ve 5 mm halka maskelerinden PyRadiomics ile shape, first-order ve doku matrisi özellikleri çıkarılır. Yeniden örnekleme 2 mm izotropik, gri düzey kutu genişliği 25 HU'dur.
+
+Radyomik seçim sırası: $>20\%$ eksik olanları çıkar $\to$ medyanla doldur $\to$ neredeyse sabitleri çıkar $\to$ ICC kararlılık filtresi (tablo varsa) $\to$ z-score $\to$ yüksek korelasyonlu özellikleri azalt ($|\rho|>0.90$) $\to$ elastic-net ile en çok 15 radyomik özellik. Bu koşuda ICC tablosu yoktur, dolayısıyla ICC filtresi eleme yapmaz. Klinik sütunlar ayrıca doldurulup ölçeklenir.
+
+\textbf{Medyan doldurma:} Eksik değeri eğitim grubunun ortanca değeriyle değiştirir. \textbf{Z-score:} Özelliği eğitim grubunda ortalaması 0, standart sapması 1 olacak biçimde ölçekler; katsayıların farklı birimlerden etkilenmesini azaltır. \textbf{Korelasyon filtresi:} Birbirine çok benzer iki radyomik özellikten yalnız temsilciyi tutar; temsilci eğitim etiketleriyle ilişkisine göre seçilir. \textbf{ICC:} Kontur az değiştiğinde özelliğin tutarlı kalıp kalmadığını ölçer; bu projede ICC tablosu olmadığı için uygulanmadı.
+
+\topic{Doğrulama: neden 50 dış tur?}
+\textbf{Nested CV:} Dışta 5-fold $\times$ 10 repeat = 50 eğitim/test turu. Her tur yaklaşık \%80 eğitim, \%20 testtir. Her tekrar boyunca her hasta tam bir kez test olur. Dış eğitim grubunun içinde 3-fold CV ile hiperparametre seçilir. Doldurma, ölçekleme ve özellik seçimi yalnız eğitim verisinde öğrenilir; dış test grubu sonuç ölçmek içindir.
+
+\topic{Sonuçları okuma}
+\textbf{AUC:} Risk sıralama gücü; 0.5 rastgele, 1.0 kusursuz. \textbf{SD:} 10 tekrarın sonuç oynaklığı. \textbf{95\% CI:} Hasta bootstrap'ından belirsizlik aralığı. \textbf{Balanced accuracy:} Sensitivity ve specificity ortalaması. \textbf{Brier:} Olasılık tahmininin ortalama kare hatası; düşük daha iyi.
+
+\textbf{En yüksek AUC:} M5/RF 0.606 (95\% CI 0.550--0.686), balanced accuracy 0.576. M6/RF 0.606; M5'e klinik eklemek belirgin iyileşme göstermedi. M5/RF sensitivity 0.657, specificity 0.496. Olasılık kalibrasyon kazancı küçüktür. 17 yapılandırma denendiği için en iyi AUC'nin seçilmesi iyimserlik yaratabilir; harici doğrulama ve tamamlanmış permütasyon testi yoktur.
+
+\end{multicols}
+\end{document}
