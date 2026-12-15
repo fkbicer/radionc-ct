@@ -1,0 +1,217 @@
+{
+  "created": "2026-12-14T21:21:46",
+  "git_commit": "c240f922753524b129dde15ce3ca5ef366f91a00",
+  "packages": {
+    "numpy": "1.26.4",
+    "pandas": "2.3.3",
+    "scikit-learn": "1.6.1",
+    "xgboost": "2.1.4",
+    "lightgbm": "4.6.0",
+    "catboost": "1.2.10",
+    "shap": "0.49.1",
+    "pyradiomics": "3.0.1",
+    "SimpleITK": "2.5.7",
+    "pydicom": "2.4.4"
+  },
+  "python": "3.9.6",
+  "seed": 42,
+  "fingerprint": "1570aefda6af789431c7f5226f2f83930a7b78ba81355480ce039be67b2451bf",
+  "conditions": 722,
+  "cv_profiles": {
+    "cv5": {
+      "outer_folds": 5,
+      "repeats": 10,
+      "inner_folds": 3,
+      "bootstrap": 1000,
+      "n_jobs": -1,
+      "split_sha256": "e5337508dd0f3aafdb724873d38599775107a331c88baf34c9fb8f7b06fcca9b"
+    },
+    "cv10": {
+      "outer_folds": 10,
+      "repeats": 10,
+      "inner_folds": 3,
+      "bootstrap": 1000,
+      "n_jobs": -1,
+      "split_sha256": "d59ffa518c48b7098f24ed6f48daa2c4b5d01abfe1eb76328061c387178cb20c"
+    }
+  },
+  "variants": {
+    "all_features": {
+      "radiomic": "none",
+      "clinical": "all"
+    },
+    "correlation_only": {
+      "radiomic": "correlation",
+      "clinical": "all"
+    },
+    "elastic_net_uncapped": {
+      "radiomic": "elastic_net",
+      "clinical": "all"
+    },
+    "reference": {
+      "radiomic": "elastic_net_capped",
+      "clinical": "all"
+    },
+    "lasso": {
+      "radiomic": "lasso",
+      "clinical": "all"
+    },
+    "anova": {
+      "radiomic": "anova",
+      "clinical": "all"
+    },
+    "mutual_info": {
+      "radiomic": "mutual_info",
+      "clinical": "all"
+    },
+    "mrmr": {
+      "radiomic": "mrmr",
+      "clinical": "all"
+    },
+    "tree": {
+      "radiomic": "tree",
+      "clinical": "all"
+    },
+    "shap": {
+      "radiomic": "shap",
+      "clinical": "all"
+    },
+    "pca": {
+      "radiomic": "pca",
+      "clinical": "all"
+    },
+    "clinical_all": {
+      "radiomic": "none",
+      "clinical": "all"
+    },
+    "clinical_lasso": {
+      "radiomic": "none",
+      "clinical": "lasso"
+    },
+    "clinical_elastic_net": {
+      "radiomic": "none",
+      "clinical": "elastic_net"
+    },
+    "prior": {}
+  },
+  "models": [
+    "logreg",
+    "svm",
+    "rf",
+    "xgboost",
+    "svm_rbf",
+    "knn",
+    "lda",
+    "mlp",
+    "lightgbm",
+    "catboost",
+    "prior"
+  ],
+  "ladder": {
+    "M0": {
+      "prior": true
+    },
+    "M1": {
+      "groups": [
+        "clin"
+      ]
+    },
+    "M2": {
+      "groups": [
+        "gtv"
+      ]
+    },
+    "M5": {
+      "groups": [
+        "gtv",
+        "periphery"
+      ]
+    },
+    "M6": {
+      "groups": [
+        "gtv",
+        "periphery",
+        "clin"
+      ]
+    }
+  },
+  "clinical": {
+    "id_column": "PatientID",
+    "label_column": "label_2yr",
+    "time_column": "Survival.time",
+    "event_column": "deadstatus.event",
+    "horizon_days": 730,
+    "numeric": [
+      "age",
+      "clinical.T.Stage",
+      "Clinical.N.Stage"
+    ],
+    "categorical": [
+      "gender",
+      "Histology"
+    ]
+  },
+  "rois": {
+    "gtv": {
+      "aliases": [
+        "gtv",
+        "gtv1"
+      ]
+    },
+    "periphery": {
+      "aliases": [
+        "peritumoralspace",
+        "periphery"
+      ],
+      "derive_from": "gtv",
+      "margin_mm": 5,
+      "exclude": "gtv"
+    }
+  },
+  "radiomics": {
+    "params": {
+      "setting": {
+        "binWidth": 25,
+        "resampledPixelSpacing": [
+          2,
+          2,
+          2
+        ],
+        "interpolator": "sitkBSpline",
+        "label": 1,
+        "correctMask": true,
+        "preCrop": true
+      },
+      "imageType": {
+        "Original": {}
+      },
+      "featureClass": {
+        "shape": null,
+        "firstorder": null,
+        "glcm": null,
+        "glrlm": null,
+        "glszm": null,
+        "ngtdm": null,
+        "gldm": null
+      }
+    }
+  },
+  "selection": {
+    "max_missing": 0.2,
+    "near_constant_variance": 1e-08,
+    "min_icc": 0.75,
+    "corr_threshold": 0.9,
+    "k_max": 15,
+    "fallback_k": 5,
+    "seed": 42,
+    "enet": {
+      "C": 0.1,
+      "l1_ratio": 0.5
+    }
+  },
+  "n_patients": 286,
+  "class_counts": {
+    "0": 113,
+    "1": 173
+  }
+}
