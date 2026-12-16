@@ -9,11 +9,13 @@ Raw patient images never enter git. Folders carry a study ID only (`P001`, `LUNG
 1. **Extract** (`rad extract`): the largest CT series and its RTSTRUCT are read, HU converted, masks built for the tumor (GTV) and a 5 mm ring around it (ring excludes the GTV), then PyRadiomics computes 107 features per region (shape, firstorder, GLCM, GLRLM, GLSZM, NGTDM, GLDM; original image, 2 mm resampling, `binWidth=25`). Total: 214 features per patient. Settings live in `configs/default.yaml`.
 2. **Dataset** (`rad dataset`): joins radiomics, 5 clinical variables (age, sex, T stage, N stage, histology; 9 columns) and the label `label_2yr`. Survival time, event and label are never used as features (`LeakageError`).
 3. **Selection** (inside every training fold): missing-rate filter, near-constant filter, correlation clusters (|rho| > 0.9, keep one per cluster), then elastic net keeps at most 15 radiomic features. Clinical columns are imputed and scaled only.
-4. **Models and validation** (`rad run`): logistic regression, linear SVM, random forest and XGBoost on five feature sets (M0 baseline, M1 clinical, M2 GTV, M5 GTV + ring, M6 M5 + clinical). Repeated stratified nested cross-validation (5 folds x 10 repeats, inner 3 folds), split by patient. Bootstrap confidence intervals, paired bootstrap with Holm correction for set comparisons.
+4. **Models and validation** (`rad run`): by default logistic regression, linear SVM, random forest and XGBoost (ten models in the comparison variants, see below) on five feature sets (M0 baseline, M1 clinical, M2 GTV, M5 GTV + ring, M6 M5 + clinical). Repeated stratified nested cross-validation (5 folds x 10 repeats, inner 3 folds), split by patient. Bootstrap confidence intervals, paired bootstrap with Holm correction for set comparisons.
 
 ## Results (Lung1, stage III)
 
-Mean out-of-fold AUC over 5 x 10 nested CV:
+Two result sets exist. Both use fold-internal selection and tuning and patient-level splits.
+
+**1. Reference run** (4 models, capped elastic net, 5 x 10 nested CV), mean out-of-fold AUC:
 
 | Set | Logistic | SVM | Random forest | XGBoost |
 |---|---|---|---|---|
@@ -23,10 +25,15 @@ Mean out-of-fold AUC over 5 x 10 nested CV:
 | M5 GTV + ring | 0.595 | 0.596 | **0.606** | 0.582 |
 | M6 M5 + clinical | 0.591 | 0.588 | **0.606** | 0.593 |
 
-- Best: random forest on M5, AUC 0.606 (95% CI 0.550-0.686). Clinical data alone is near chance.
-- Adding the ring (M5 - M2, +0.021) or clinical data (M6 - M5, +0.001) gave no demonstrable gain; both intervals include zero.
-- Most selected features: ring NGTDM Strength (98% of folds), ring first-order Maximum (90%), GTV GLDM Large Dependence Low Gray Level (86%).
-- Caveats: the best value is the maximum over 17 configurations (optimistic), there is no independent validation,. Lung1 contains CT only (no PET).
+**2. Full comparison** (`results/comparison_v1/`, 722 conditions): 11 radiomic selection settings x 10 models x M2/M5/M6, clinical-only variants (M1), prior baseline (M0), each with 5-fold and 10-fold CV (10 repeats, 3 inner folds).
+
+- Best: CatBoost on M5 (GTV + ring), correlation filter only (about 74 features kept), 10-fold: AUC 0.633 (95% CI 0.580-0.715). Median condition: 0.576; 136 of 722 conditions exceed 0.60.
+- Clinical variables alone stay near chance (best 0.574). Adding the ring to the GTV helps modestly: M5 - M2 = +0.023 on average over 220 matched conditions (M5 higher in 86%). Adding clinical data to M5 does not help (M6 - M5 = -0.010).
+- Boosted trees (CatBoost, XGBoost, LightGBM) and random forest are the strongest families. Selection method and 5- vs 10-fold change little (10-fold minus 5-fold: -0.001 on average); very small feature sets (LASSO, PCA) are worse.
+- Most selected features in the reference chain: ring NGTDM Strength (98% of folds), ring first-order Maximum (90%), GTV GLDM Large Dependence Low Gray Level Emphasis (86%).
+- Caveats: the best value is the maximum over 722 conditions (optimistic) and the top conditions lie within one CI width of each other; no independent validation; no permutation test; Lung1 has CT only (no PET), no treatment data and no periphery contour (the ring is derived). Results are exploratory.
+
+Published files: `summary.csv` (one row per condition), `feature_selection.csv` (selection frequencies), `hyperparameters.csv`, `experiment_config.json` (settings, library versions, split fingerprints).
 
 ## Where things are
 
@@ -41,6 +48,7 @@ data/
 outputs/<timestamp>/     run results, git-ignored: metrics.csv, comparisons.csv,
                          selected_features.csv, oof_predictions.csv, report.html, run.json
 lung1_stage3_cohort.csv  clinical table of the stage III cohort
+results/comparison_v1/   published aggregated results of the 722-condition comparison
 ```
 
 ## Usage
